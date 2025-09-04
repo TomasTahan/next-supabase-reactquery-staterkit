@@ -40,15 +40,19 @@ export function SignUpForm({
     }
 
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/protected`,
-        },
       });
       if (error) throw error;
-      router.push("/auth/sign-up-success");
+      // If email confirmation is disabled in Supabase, a session is returned
+      // and the user is already logged in. Redirect to home.
+      if (data?.session) {
+        router.push("/");
+      } else {
+        // Fallback: if no session, keep existing flow (e.g., email confirmation)
+        router.push("/auth/sign-up-success");
+      }
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
     } finally {
